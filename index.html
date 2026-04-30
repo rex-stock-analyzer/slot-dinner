@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今晚吃什麼？🎰</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { min-height: 100vh; font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; }
+
+  body {
+    background: linear-gradient(160deg, #1a0a00 0%, #3a1500 40%, #1a0a00 100%);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 16px 60px; min-height: 100vh;
+    position: relative; overflow-x: hidden;
+  }
+
+  /* 背景光點 */
+  .bg-lights { position: fixed; top:0;left:0;right:0;bottom:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .light { position:absolute; border-radius:50%; animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:0.3;} 50%{opacity:1;} }
+
+  .content { position:relative; z-index:1; width:100%; max-width:480px; display:flex; flex-direction:column; align-items:center; }
+
+  /* 標題 */
+  .title-wrap { text-align:center; margin-bottom:20px; }
+  .title-main {
+    font-size: 30px; font-weight:900; letter-spacing:3px;
+    background: linear-gradient(180deg, #ffe97a 0%, #f5a623 50%, #c8760a 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 2px 6px rgba(245,166,35,0.5));
+    margin-bottom: 4px;
+  }
+  .title-sub { font-size:13px; color:#f5c842; opacity:0.8; letter-spacing:1px; }
+
+  /* 拉霸機外殼 */
+  .machine {
+    background: linear-gradient(160deg, #c8860a 0%, #f5c842 30%, #e8a020 60%, #c8760a 100%);
+    border-radius: 28px;
+    padding: 6px;
+    box-shadow:
+      0 0 0 3px #7a4a00,
+      0 0 0 6px #f5c842,
+      0 0 0 9px #7a4a00,
+      0 12px 40px rgba(0,0,0,0.7),
+      inset 0 2px 4px rgba(255,255,255,0.3);
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 24px;
+  }
+  .machine-inner {
+    background: linear-gradient(160deg, #2a1000 0%, #4a1e00 100%);
+    border-radius: 22px;
+    padding: 24px 20px 28px;
+  }
+
+  /* 頂部燈飾 */
+  .top-lights {
+    display: flex; justify-content: space-around; margin-bottom: 18px;
+  }
+  .top-light {
+    width: 14px; height: 14px; border-radius: 50%;
+    box-shadow: 0 0 8px 3px currentColor;
+    animation: top-blink 0.8s infinite;
+  }
+  .top-light:nth-child(odd) { color: #ff4444; background: #ff4444; animation-delay: 0s; }
+  .top-light:nth-child(even) { color: #f5c842; background: #f5c842; animation-delay: 0.4s; }
+  @keyframes top-blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
+
+  /* 欄位標題 */
+  .reel-labels {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px; margin-bottom: 10px;
+  }
+  .reel-label {
+    text-align:center; font-size:12px; font-weight:700;
+    color: #f5c842; letter-spacing:1px;
+    background: rgba(0,0,0,0.4);
+    padding: 4px 0; border-radius: 6px;
+    border: 1px solid rgba(245,200,66,0.3);
+  }
+
+  /* 滾輪區 */
+  .reels-wrap {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px; margin-bottom: 20px;
+  }
+
+  .reel-outer {
+    border-radius: 12px;
+    background: linear-gradient(180deg, #7a4a00 0%, #f5c842 3%, #fff 3%, #fff 97%, #f5c842 97%, #7a4a00 100%);
+    padding: 3px;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .reel-viewport {
+    height: 160px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: #fff;
+    position: relative;
+  }
+
+  /* 中心高亮線 */
+  .reel-viewport::before {
+    content:'';
+    position:absolute;
+    top: 50%; left:0; right:0;
+    height: 56px;
+    transform: translateY(-50%);
+    background: rgba(245,166,35,0.15);
+    border-top: 2px solid rgba(245,166,35,0.6);
+    border-bottom: 2px solid rgba(245,166,35,0.6);
+    z-index: 5;
+    pointer-events: none;
+  }
+  /* 上下漸層遮罩 */
+  .reel-viewport::after {
+    content:'';
+    position:absolute;
+    inset:0;
+    background: linear-gradient(180deg,
+      rgba(255,255,255,0.95) 0%,
+      rgba(255,255,255,0.2) 25%,
+      rgba(255,255,255,0) 40%,
+      rgba(255,255,255,0) 60%,
+      rgba(255,255,255,0.2) 75%,
+      rgba(255,255,255,0.95) 100%
+    );
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  .reel-strip {
+    display: flex; flex-direction: column;
+    transition: transform 0s;
+    will-change: transform;
+  }
+  .reel-item {
+    height: 56px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: #1a3a6e;
+    text-align: center; padding: 0 4px;
+    line-height: 1.2;
+    border-bottom: 1px solid #eee;
+    flex-shrink: 0;
+  }
+
+  /* 拉桿 */
+  .lever-wrap {
+    display: flex; justify-content: flex-end; align-items: center;
+    margin-bottom: 0; padding-right: 8px;
+    position: relative; height: 0;
+  }
+
+  /* 主按鈕 */
+  .spin-btn {
+    width: 100%;
+    padding: 16px;
+    font-size: 20px; font-weight: 900; font-family: inherit;
+    color: #1a0a00;
+    background: linear-gradient(180deg, #ffe97a 0%, #f5a623 50%, #c8760a 100%);
+    border: none; border-radius: 14px;
+    cursor: pointer;
+    box-shadow:
+      0 4px 0 #7a4a00,
+      0 6px 16px rgba(0,0,0,0.5),
+      inset 0 2px 4px rgba(255,255,255,0.5);
+    transition: transform 0.1s, box-shadow 0.1s;
+    letter-spacing: 3px;
+    position: relative;
+    top: 0;
+  }
+  .spin-btn:hover {
+    background: linear-gradient(180deg, #fff0a0 0%, #f5b830 50%, #d88010 100%);
+  }
+  .spin-btn:active, .spin-btn.pressed {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 #7a4a00, 0 2px 8px rgba(0,0,0,0.5), inset 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .spin-btn:disabled {
+    background: linear-gradient(180deg, #888 0%, #555 100%);
+    color: #333; cursor: not-allowed; transform: none;
+  }
+
+  /* 結果框 */
+  .result-box {
+    width: 100%; max-width: 420px;
+    background: rgba(0,0,0,0.5);
+    border: 2px solid #f5c842;
+    border-radius: 16px;
+    padding: 16px 20px;
+    text-align: center;
+    min-height: 80px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 0 20px rgba(245,200,66,0.2), inset 0 0 20px rgba(0,0,0,0.3);
+    margin-bottom: 28px;
+    transition: all 0.3s;
+  }
+  .result-label { font-size:12px; color:#f5c842; letter-spacing:2px; margin-bottom:6px; }
+  .result-combo { font-size:18px; font-weight:900; color:#fff; letter-spacing:1px; line-height:1.6; }
+  .result-box.jackpot {
+    border-color: #ff4444;
+    box-shadow: 0 0 30px rgba(255,68,68,0.5), 0 0 60px rgba(245,200,66,0.3);
+    animation: jackpot-flash 0.5s ease 3;
+  }
+  @keyframes jackpot-flash {
+    0%,100%{ background: rgba(0,0,0,0.5); }
+    50%{ background: rgba(200,0,0,0.3); }
+  }
+  .result-highlight { color: #f5c842; }
+
+  /* 管理區 */
+  .manage-section {
+    width: 100%; max-width: 420px;
+  }
+  .manage-tabs {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .tab-btn {
+    flex: 1; padding: 8px; font-size: 13px; font-weight: 700;
+    font-family: inherit;
+    background: rgba(0,0,0,0.4); color: #f5c842;
+    border: 1.5px solid rgba(245,200,66,0.4); border-radius: 10px;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 1px;
+  }
+  .tab-btn.active {
+    background: rgba(245,166,35,0.2); border-color: #f5c842;
+    box-shadow: 0 0 10px rgba(245,200,66,0.3);
+  }
+  .manage-panel {
+    background: rgba(0,0,0,0.4);
+    border: 1.5px solid rgba(245,200,66,0.3);
+    border-radius: 14px; padding: 16px;
+    display: none;
+  }
+  .manage-panel.active { display: block; }
+  .panel-title { font-size:12px; color:#f5c842; letter-spacing:1px; margin-bottom:10px; font-weight:700; }
+  .items-grid { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .item-tag {
+    background: rgba(245,166,35,0.15); color:#f5c842;
+    border: 1px solid rgba(245,200,66,0.4); border-radius:20px;
+    padding: 4px 10px 4px 12px; font-size:12px; font-weight:700;
+    display:flex; align-items:center; gap:4px;
+  }
+  .del-btn {
+    background:none; border:none; color:#ff6666; cursor:pointer;
+    font-size:13px; padding:0 2px; border-radius:50%;
+    transition: background 0.1s;
+  }
+  .del-btn:hover { background: rgba(255,100,100,0.2); }
+  .add-row { display:flex; gap:8px; }
+  .add-row input {
+    flex:1; padding:8px 12px; border-radius:20px;
+    border: 1.5px solid rgba(245,200,66,0.4);
+    font-size:13px; font-family:inherit;
+    background: rgba(0,0,0,0.3); color:#fff; outline:none;
+    transition: border-color 0.2s;
+  }
+  .add-row input::placeholder { color: rgba(245,200,66,0.4); }
+  .add-row input:focus { border-color: #f5c842; }
+  .add-btn {
+    padding: 8px 16px;
+    background: linear-gradient(180deg, #ffe97a, #f5a623);
+    color: #1a0a00; border:none; border-radius:20px;
+    font-size:13px; font-weight:700; font-family:inherit;
+    cursor:pointer; white-space:nowrap;
+    box-shadow: 0 2px 0 #7a4a00;
+  }
+  .add-btn:hover { filter: brightness(1.1); }
+
+  .footer { margin-top:28px; font-size:11px; color:rgba(245,200,66,0.5); letter-spacing:2px; }
+
+  /* 跑馬燈效果的光 */
+  @keyframes marquee-light {
+    0%,100%{ opacity:1; } 50%{ opacity:0.1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-lights" id="bgLights"></div>
+
+<div class="content">
+  <div class="title-wrap">
+    <div class="title-main">🎰 今晚吃什麼 🎰</div>
+    <div class="title-sub">拉下去，命運自己決定！</div>
+  </div>
+
+  <!-- 拉霸機 -->
+  <div class="machine">
+    <div class="machine-inner">
+
+      <!-- 頂部跑馬燈 -->
+      <div class="top-lights" id="topLights"></div>
+
+      <!-- 欄位標題 -->
+      <div class="reel-labels">
+        <div class="reel-label">主餐</div>
+        <div class="reel-label">吃肉</div>
+        <div class="reel-label">配菜</div>
+      </div>
+
+      <!-- 三個滾輪 -->
+      <div class="reels-wrap">
+        <div class="reel-outer"><div class="reel-viewport"><div class="reel-strip" id="reel0"></div></div></div>
+        <div class="reel-outer"><div class="reel-viewport"><div class="reel-strip" id="reel1"></div></div></div>
+        <div class="reel-outer"><div class="reel-viewport"><div class="reel-strip" id="reel2"></div></div></div>
+      </div>
+
+      <!-- 按鈕 -->
+      <button class="spin-btn" id="spinBtn" onclick="spin()">▼ 拉 霸 ▼</button>
+
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div class="result-box" id="resultBox">
+    <div class="result-label">✦ 今晚組合 ✦</div>
+    <div class="result-combo" id="resultCombo">按下拉霸決定今晚！</div>
+  </div>
+
+  <!-- 店家管理 -->
+  <div class="manage-section">
+    <div class="manage-tabs">
+      <button class="tab-btn active" onclick="switchTab(0)">主餐</button>
+      <button class="tab-btn" onclick="switchTab(1)">吃肉</button>
+      <button class="tab-btn" onclick="switchTab(2)">配菜</button>
+    </div>
+    <div class="manage-panel active" id="panel0">
+      <div class="panel-title">主餐清單（點 ✕ 刪除）</div>
+      <div class="items-grid" id="grid0"></div>
+      <div class="add-row">
+        <input id="input0" type="text" placeholder="新增主餐" maxlength="10" onkeydown="if(event.key==='Enter')addItem(0)"/>
+        <button class="add-btn" onclick="addItem(0)">＋ 新增</button>
+      </div>
+    </div>
+    <div class="manage-panel" id="panel1">
+      <div class="panel-title">吃肉清單（點 ✕ 刪除）</div>
+      <div class="items-grid" id="grid1"></div>
+      <div class="add-row">
+        <input id="input1" type="text" placeholder="新增吃肉" maxlength="10" onkeydown="if(event.key==='Enter')addItem(1)"/>
+        <button class="add-btn" onclick="addItem(1)">＋ 新增</button>
+      </div>
+    </div>
+    <div class="manage-panel" id="panel2">
+      <div class="panel-title">配菜清單（點 ✕ 刪除）</div>
+      <div class="items-grid" id="grid2"></div>
+      <div class="add-row">
+        <input id="input2" type="text" placeholder="新增配菜" maxlength="10" onkeydown="if(event.key==='Enter')addItem(2)"/>
+        <button class="add-btn" onclick="addItem(2)">＋ 新增</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">🎰 今晚不動腦 · 命運來決定 🎰</div>
+</div>
+
+<script>
+// ── 資料 ────────────────────────────────────────
+const data = [
+  ['初喚','麥當勞','金記','小麵子','悟餐','黑肉麵','金玉堂','向上潤餅','想不出來','小西貢','一稻一禾','12 Mini'],
+  ['炸魂','逢甲薄皮','紅豆餅','雞蛋糕','銘謝惠顧'],
+  ['大台北','楓康','三輪車','新光市場','中美街','重來一次']
+];
+
+// ── 背景彩燈 ────────────────────────────────────
+(function(){
+  const c = document.getElementById('bgLights');
+  const colors = ['#ff4444','#f5c842','#44ff88','#4488ff','#ff44cc'];
+  for(let i=0;i<30;i++){
+    const d = document.createElement('div');
+    d.className='light';
+    const sz = Math.random()*6+4;
+    const col = colors[Math.floor(Math.random()*colors.length)];
+    d.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;background:${col};box-shadow:0 0 8px 2px ${col};animation-delay:${Math.random()*1.5}s;animation-duration:${0.8+Math.random()*1.2}s`;
+    c.appendChild(d);
+  }
+  // 頂部燈
+  const tl = document.getElementById('topLights');
+  for(let i=0;i<12;i++){
+    const d = document.createElement('div');
+    d.className='top-light';
+    tl.appendChild(d);
+  }
+})();
+
+// ── 滾輪初始化 ──────────────────────────────────
+const ITEM_H = 56; // px，與 CSS .reel-item height 一致
+const VISIBLE_ITEMS = 3; // 可見格數（上1中1下1）
+const CENTER_OFFSET = ITEM_H; // 中間格的 top offset
+
+function buildStrip(reelIdx) {
+  const strip = document.getElementById('reel' + reelIdx);
+  strip.innerHTML = '';
+  const items = data[reelIdx];
+  // 重複三次確保滾動夠長
+  const repeated = [...items, ...items, ...items];
+  repeated.forEach(txt => {
+    const d = document.createElement('div');
+    d.className = 'reel-item';
+    d.textContent = txt;
+    strip.appendChild(d);
+  });
+  // 初始位置：讓第一個項目在中間
+  const startIdx = items.length; // 從第二輪開始
+  strip.style.transform = `translateY(${-(startIdx * ITEM_H - CENTER_OFFSET)}px)`;
+  strip._pos = startIdx;
+}
+
+function buildAllStrips() {
+  for(let i=0;i<3;i++) buildStrip(i);
+}
+buildAllStrips();
+
+// ── 滾動動畫 ────────────────────────────────────
+let spinning = false;
+const results = [0, 0, 0];
+
+function animateReel(reelIdx, targetLocalIdx, delay, totalSpins, duration, onDone) {
+  const strip = document.getElementById('reel' + reelIdx);
+  const items = data[reelIdx];
+  const n = items.length;
+
+  // 目標在第二輪（items.length + targetLocalIdx）
+  const targetStripIdx = items.length + targetLocalIdx;
+  // 加上額外圈數
+  const finalStripIdx = targetStripIdx + totalSpins * n;
+
+  // 確保 strip 有足夠長度
+  strip.innerHTML = '';
+  const needed = finalStripIdx + VISIBLE_ITEMS + 2;
+  const repeated = [];
+  while(repeated.length < needed) repeated.push(...items);
+  repeated.slice(0, needed + 5).forEach(txt => {
+    const d = document.createElement('div');
+    d.className = 'reel-item';
+    d.textContent = txt;
+    strip.appendChild(d);
+  });
+
+  const startY = -(CENTER_OFFSET); // 從第0個開始顯示於中間
+  const endY = -(finalStripIdx * ITEM_H - CENTER_OFFSET);
+
+  strip.style.transition = 'none';
+  strip.style.transform = `translateY(${startY}px)`;
+
+  setTimeout(() => {
+    const dur = duration / 1000;
+    strip.style.transition = `transform ${dur}s cubic-bezier(0.15, 0.85, 0.35, 1.0)`;
+    strip.style.transform = `translateY(${endY}px)`;
+    setTimeout(() => {
+      results[reelIdx] = targetLocalIdx;
+      if(onDone) onDone();
+    }, duration + 50);
+  }, delay);
+}
+
+function spin() {
+  if(spinning) return;
+  spinning = true;
+  const btn = document.getElementById('spinBtn');
+  btn.disabled = true;
+  btn.classList.add('pressed');
+  document.getElementById('resultBox').className = 'result-box';
+  document.getElementById('resultCombo').textContent = '🎰 轉動中...';
+
+  setTimeout(() => btn.classList.remove('pressed'), 200);
+
+  const targets = data.map(items => Math.floor(Math.random() * items.length));
+  const spins = [5, 6, 7];
+  const durations = [2200, 2800, 3400];
+  const delays = [0, 200, 400];
+
+  let doneCount = 0;
+  for(let i=0;i<3;i++){
+    animateReel(i, targets[i], delays[i], spins[i], durations[i], () => {
+      doneCount++;
+      if(doneCount === 3) {
+        spinning = false;
+        btn.disabled = false;
+        showResult(targets);
+      }
+    });
+  }
+}
+
+function showResult(targets) {
+  const main  = data[0][targets[0]];
+  const meat  = data[1][targets[1]];
+  const side  = data[2][targets[2]];
+
+  const box = document.getElementById('resultBox');
+  const combo = document.getElementById('resultCombo');
+
+  box.className = 'result-box jackpot';
+  combo.innerHTML =
+    `<span class="result-highlight">主餐：</span>${main}<br>` +
+    `<span class="result-highlight">吃肉：</span>${meat}<br>` +
+    `<span class="result-highlight">配菜：</span>${side}`;
+}
+
+// ── 管理功能 ────────────────────────────────────
+function switchTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  document.querySelectorAll('.manage-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+}
+
+function renderGrids() {
+  for(let i=0;i<3;i++){
+    const grid = document.getElementById('grid'+i);
+    grid.innerHTML = '';
+    data[i].forEach((item, j) => {
+      const tag = document.createElement('div');
+      tag.className = 'item-tag';
+      tag.innerHTML = `${item}<button class="del-btn" onclick="removeItem(${i},${j})">✕</button>`;
+      grid.appendChild(tag);
+    });
+  }
+}
+
+function removeItem(col, idx) {
+  if(data[col].length <= 2){ alert('至少需要保留 2 個選項！'); return; }
+  data[col].splice(idx, 1);
+  renderGrids();
+  buildAllStrips();
+}
+
+function addItem(col) {
+  const inp = document.getElementById('input'+col);
+  const val = inp.value.trim();
+  if(!val){ alert('請輸入名稱'); return; }
+  if(data[col].includes(val)){ alert('已經在清單裡了！'); return; }
+  data[col].push(val);
+  inp.value = '';
+  renderGrids();
+  buildAllStrips();
+}
+
+renderGrids();
+</script>
+</body>
+</html>
